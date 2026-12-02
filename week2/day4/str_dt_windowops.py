@@ -98,6 +98,7 @@ df['running_total'] = df['total'].cumsum()
 df['record_day'] = df['total'].cummax()
 #print(df)
 new_record = df['total'] > df['record_day'].shift(1)
+assert np.isclose(df["running_total"].iloc[-1], claims_copy["claim_amount"].sum())
 #print(new_record.sum())
 
 #3. Change from the previous day. Add chg_vs_prev with diff, and prev_day with shift(1). Assert that diff equals total - prev_day (ignore row one). Add pct_vs_prev with pct_change and look at the value on the zero day. Then run `pd.Series([5, 0, 5]).pct_change()` and say what a zero does to the next value. Add same_day_last_week with shift(7). On which date was the biggest jump up from the previous day?
@@ -107,7 +108,7 @@ df['pct_vs_prev'] = df['total'].pct_change()
 df['same_day_last_week'] = df['total'].shift(7)
 #print(pd.Series([5, 0, 5]).pct_change())
 #print(df)
-biggest_jump = df['pct_vs_prev'].idxmax()
+biggest_jump = df['chg_vs_prev'].idxmax()
 #print(biggest_jump)
 
 #4. Moving average. Add ma7 with rolling(7).mean(). On what date is the first value filled in, and how many rows are missing before it? Add ma7_early with min_periods=1 and compare the first 7 rows of both. Then do a hand check: on 2024-03-15 add the last 7 daily totals on a calculator and compare to ma7.
@@ -119,7 +120,7 @@ df['ma7_early'] = df['total'].rolling(7, min_periods=1).mean()
 sorted_claims = claims_copy.sort_values(by=['policy_id', 'claim_date', 'claim_id'])
 sorted_claims['policy_running_total'] = sorted_claims.groupby('policy_id')['claim_amount'].cumsum()
 sorted_claims['claim_no'] = sorted_claims.groupby('policy_id').cumcount()+1
-sorted_claims['days_since_prev_claim'] = sorted_claims.groupby('policy_id')['claim_amount'].diff()
+sorted_claims['days_since_prev_claim'] = sorted_claims.groupby('policy_id')['claim_amount'].diff().dt.days()
 print(sorted_claims)
 #all policies have claims
 largest_claims_for_policy = sorted_claims['claim_no'].max()
